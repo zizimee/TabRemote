@@ -10,7 +10,8 @@ import java.util.concurrent.Executors
 @SuppressLint("MissingPermission")
 class BluetoothHidController(
     private val context: Context,
-    private val onStatusChanged: (connectedDevice: BluetoothDevice?, statusText: String, isConnected: Boolean) -> Unit
+    private val onStatusChanged: (connectedDevice: BluetoothDevice?, statusText: String, isConnected: Boolean) -> Unit,
+    private val onHidUnsupported: () -> Unit = {}
 ) {
     private val prefs = context.getSharedPreferences("tab_remote_prefs", Context.MODE_PRIVATE)
     private val bluetoothManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
@@ -20,11 +21,13 @@ class BluetoothHidController(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
     private var isStarted = false
+    private var wasRegisteredOnce = false
 
     private val callback = object : BluetoothHidDevice.Callback() {
         override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
             mainHandler.post {
                 if (registered) {
+                    wasRegisteredOnce = true
                     onStatusChanged(pluggedDevice, "대기 중: 태블릿 블루투스에서 이 폰을 연결하세요", false)
                     if (pluggedDevice != null) {
                         connectToHost(pluggedDevice)
@@ -32,7 +35,10 @@ class BluetoothHidController(
                         tryAutoReconnectLastHost()
                     }
                 } else {
-                    onStatusChanged(null, "HID 서비스 중지됨", false)
+                    onStatusChanged(null, "HID 프로필 비활성 (기기 호환성 확인 필요)", false)
+                    if (!wasRegisteredOnce) {
+                        onHidUnsupported()
+                    }
                 }
             }
         }
@@ -46,7 +52,7 @@ class BluetoothHidController(
                         onStatusChanged(device, "연결됨: ${device.name ?: device.address}", true)
                     }
                     BluetoothProfile.STATE_CONNECTING -> {
-                        onStatusChanged(null, "자동 연결 중: ${device.name ?: device.address}...", false)
+                        onStatusChanged(null, "연결 시도 중: ${device.name ?: device.address}...", false)
                     }
                     BluetoothProfile.STATE_DISCONNECTED -> {
                         if (hostDevice?.address == device.address) hostDevice = null
@@ -66,7 +72,7 @@ class BluetoothHidController(
         }
         isStarted = true
 
-        adapter.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
+        val supported = adapter.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
                 if (profile == BluetoothProfile.HID_DEVICE) {
                     hidDevice = proxy as BluetoothHidDevice
@@ -81,7 +87,13 @@ class BluetoothHidController(
                         BluetoothHidDeviceAppQosSettings.SERVICE_BEST_EFFORT,
                         800, 9, 0, 11250, BluetoothHidDeviceAppQosSettings.MAX
                     )
-                    hidDevice?.registerApp(sdp, null, qosOut, executor, callback)
+                    val ok = hidDevice?.registerApp(sdp, null, qosOut, executor, callback) ?: false
+                    if (!ok) {
+                        mainHandler.post {
+                            onStatusChanged(null, "이 기기 펌웨어는 HID 장치를 지원하지 않습니다.", false)
+                            onHidUnsupported()
+                        }
+                    }
                 }
             }
 
@@ -93,12 +105,21 @@ class BluetoothHidController(
                 }
             }
         }, BluetoothProfile.HID_DEVICE)
+
+        if (!supported) {
+            isStarted = false
+            onStatusChanged(null, "블루투스 HID 프로필을 사용할 수 없는 기기입니다.", false)
+            onHidUnsupported()
+        }
     }
 
     fun stop() {
         isStarted = false
-        hidDevice?.unregisterApp()
-        bluetoothAdapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE, hidDevice)
+        try {
+            hidDevice?.unregisterApp()
+            bluetoothAdapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE, hidDevice)
+        } catch (_: Exception) {
+        }
         hidDevice = null
         hostDevice = null
     }

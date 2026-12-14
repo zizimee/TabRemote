@@ -36,6 +36,8 @@ fun MainScreen(
     isPro: Boolean,
     airMouseActive: Boolean,
     onPairClick: () -> Unit,
+    onRequestDiscoverable: () -> Unit,
+    onRequestBatteryOptimization: () -> Unit,
     onSendText: (String, Boolean) -> Unit,
     onKeyPress: (Byte, Byte) -> Unit,
     onMediaCommand: (Int) -> Unit,
@@ -50,6 +52,7 @@ fun MainScreen(
 ) {
     val view = LocalView.current
     var textInput by remember { mutableStateOf("") }
+    var autoToggleHangul by remember { mutableStateOf(false) }
     var selectedMode by remember { mutableStateOf(0) }
     var showProDialog by remember { mutableStateOf(false) }
 
@@ -85,6 +88,14 @@ fun MainScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { playHaptic(); onRequestBatteryOptimization() }) {
+                        Icon(
+                            Icons.Default.BatterySaver,
+                            contentDescription = "절전 모드 제외",
+                            tint = Color(0xFF94A3B8),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     Button(
                         onClick = { playHaptic(); onPairClick() },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
@@ -100,12 +111,11 @@ fun MainScreen(
         },
         bottomBar = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                // 시스템 공통 단축키 바
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color(0xFF11192E))
-                        .padding(vertical = 6.dp, horizontal = 12.dp),
+                        .padding(vertical = 4.dp, horizontal = 12.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     TextButton(onClick = { playHaptic(); onMediaCommand(HidDescriptor.MEDIA_BACK) }) {
@@ -122,7 +132,6 @@ fun MainScreen(
                     }
                 }
 
-                // 무료 사용자에게만 Pro 업그레이드 CTA 및 AdMob 배너 표시
                 if (!isPro) {
                     Box(
                         modifier = Modifier
@@ -163,42 +172,84 @@ fun MainScreen(
                 .background(Color(0xFF080D1A))
                 .padding(14.dp)
         ) {
+            // 미연결 시 단계별 페어링 온보딩 카드
+            if (!isConnected) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .background(Color(0xFF11192E), RoundedCornerShape(12.dp))
+                        .border(1.dp, Color(0xFF38BDF8).copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("처음 연결하시나요?", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "1) [검색 허용] 누르기 → 2) 태블릿 블루투스 설정에서 내 폰 선택",
+                            color = Color(0xFFCBD5E1),
+                            fontSize = 11.sp
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { playHaptic(); onRequestDiscoverable() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8)),
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text("검색 허용", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF080D1A))
+                    }
+                }
+            }
+
             // 원격 한/영 텍스트 전송 바
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF11192E), RoundedCornerShape(12.dp))
                     .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(12.dp))
-                    .padding(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(6.dp)
             ) {
-                IconButton(onClick = { playHaptic(); onKeyPress(HidDescriptor.KEY_SPACE, HidDescriptor.MOD_LEFT_SHIFT) }) {
-                    Icon(Icons.Default.Language, contentDescription = "한/영 전환", tint = Color(0xFF38BDF8))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { playHaptic(); onKeyPress(HidDescriptor.KEY_SPACE, HidDescriptor.MOD_LEFT_SHIFT) }) {
+                        Icon(Icons.Default.Language, contentDescription = "한/영 전환", tint = Color(0xFF38BDF8))
+                    }
+                    OutlinedTextField(
+                        value = textInput,
+                        onValueChange = { textInput = it },
+                        placeholder = { Text("태블릿 검색창에 입력할 글자...", fontSize = 12.sp, color = Color(0xFF64748B)) },
+                        modifier = Modifier.weight(1f),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = Color(0xFF38BDF8),
+                            unfocusedBorderColor = Color(0xFF1E293B),
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White
+                        ),
+                        singleLine = true
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Button(
+                        onClick = {
+                            playHaptic()
+                            onSendText(textInput, autoToggleHangul)
+                            textInput = ""
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8)),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("전송", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF080D1A))
+                    }
                 }
-                OutlinedTextField(
-                    value = textInput,
-                    onValueChange = { textInput = it },
-                    placeholder = { Text("태블릿 검색창에 입력할 글자...", fontSize = 12.sp, color = Color(0xFF64748B)) },
-                    modifier = Modifier.weight(1f),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(0xFF38BDF8),
-                        unfocusedBorderColor = Color(0xFF1E293B),
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White
-                    ),
-                    singleLine = true
-                )
-                Spacer(Modifier.width(6.dp))
-                Button(
-                    onClick = {
-                        playHaptic()
-                        onSendText(textInput, false)
-                        textInput = ""
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8)),
-                    shape = RoundedCornerShape(10.dp)
+                Row(
+                    modifier = Modifier.padding(start = 12.dp, top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("전송", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF080D1A))
+                    Text(
+                        text = "한글이 영문(dkssud)으로 찍히면 좌측 🌐 한/영 버튼을 먼저 누르세요.",
+                        color = Color(0xFF94A3B8),
+                        fontSize = 10.sp
+                    )
                 }
             }
 
@@ -235,7 +286,7 @@ fun MainScreen(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
 
             // 중앙 제어 영역
             Box(modifier = Modifier.weight(1f)) {
@@ -319,7 +370,7 @@ fun TrackpadPanel(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 8.dp)
+                .padding(bottom = 6.dp)
         ) {
             Text(
                 text = if (isPro) "자이로 에어마우스 (허공 조작)" else "자이로 에어마우스 [PRO]",
@@ -381,9 +432,9 @@ fun TrackpadPanel(
                     if (airMouseActive) Icons.Default.Gesture else Icons.Default.TouchApp,
                     contentDescription = null,
                     tint = Color(0xFF38BDF8),
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(44.dp)
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = if (airMouseActive) "에어마우스 작동 중" else "트랙패드 영역",
                     color = Color.White,
@@ -401,12 +452,12 @@ fun TrackpadPanel(
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(48.dp)
         ) {
             Button(
                 onClick = { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); onMouseClick(1) },
@@ -459,19 +510,19 @@ fun MediaPanel(onKeyPress: (Byte, Byte) -> Unit, onMediaCommand: (Int) -> Unit) 
         IconButton(
             onClick = { playHaptic(); onKeyPress(HidDescriptor.KEY_UP, 0) },
             modifier = Modifier
-                .size(68.dp)
+                .size(66.dp)
                 .background(Color(0xFF1E293B), RoundedCornerShape(16.dp))
                 .border(1.dp, Color(0xFF334155), RoundedCornerShape(16.dp))
         ) { Icon(Icons.Default.ArrowUpward, contentDescription = "Up", tint = Color.White) }
 
         Row(
-            modifier = Modifier.padding(vertical = 12.dp),
+            modifier = Modifier.padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
                 onClick = { playHaptic(); onKeyPress(HidDescriptor.KEY_LEFT, 0) },
                 modifier = Modifier
-                    .size(68.dp)
+                    .size(66.dp)
                     .background(Color(0xFF1E293B), RoundedCornerShape(16.dp))
                     .border(1.dp, Color(0xFF334155), RoundedCornerShape(16.dp))
             ) { Icon(Icons.Default.ArrowBack, contentDescription = "Left", tint = Color.White) }
@@ -480,7 +531,7 @@ fun MediaPanel(onKeyPress: (Byte, Byte) -> Unit, onMediaCommand: (Int) -> Unit) 
 
             Button(
                 onClick = { playHaptic(); onKeyPress(HidDescriptor.KEY_ENTER, 0) },
-                modifier = Modifier.size(82.dp),
+                modifier = Modifier.size(80.dp),
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8))
             ) { Text("확인", fontWeight = FontWeight.Bold, color = Color(0xFF080D1A), fontSize = 16.sp) }
@@ -490,7 +541,7 @@ fun MediaPanel(onKeyPress: (Byte, Byte) -> Unit, onMediaCommand: (Int) -> Unit) 
             IconButton(
                 onClick = { playHaptic(); onKeyPress(HidDescriptor.KEY_RIGHT, 0) },
                 modifier = Modifier
-                    .size(68.dp)
+                    .size(66.dp)
                     .background(Color(0xFF1E293B), RoundedCornerShape(16.dp))
                     .border(1.dp, Color(0xFF334155), RoundedCornerShape(16.dp))
             ) { Icon(Icons.Default.ArrowForward, contentDescription = "Right", tint = Color.White) }
@@ -499,17 +550,17 @@ fun MediaPanel(onKeyPress: (Byte, Byte) -> Unit, onMediaCommand: (Int) -> Unit) 
         IconButton(
             onClick = { playHaptic(); onKeyPress(HidDescriptor.KEY_DOWN, 0) },
             modifier = Modifier
-                .size(68.dp)
+                .size(66.dp)
                 .background(Color(0xFF1E293B), RoundedCornerShape(16.dp))
                 .border(1.dp, Color(0xFF334155), RoundedCornerShape(16.dp))
         ) { Icon(Icons.Default.ArrowDownward, contentDescription = "Down", tint = Color.White) }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .height(54.dp)
         ) {
             Button(
                 onClick = { playHaptic(); onMediaCommand(HidDescriptor.MEDIA_PREV_TRACK) },
@@ -563,7 +614,7 @@ fun EbookPanel(onKeyPress: (Byte, Byte) -> Unit) {
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(12.dp))
 
         Button(
             onClick = {

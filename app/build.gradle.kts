@@ -11,8 +11,8 @@ android {
         applicationId = "com.tabremote.hid"
         minSdk = 28 // BluetoothHidDevice API (Android 9.0+)
         targetSdk = 34
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 4
+        versionName = "2.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
@@ -71,11 +71,12 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    // Google Play Billing (인앱 결제 v6)
+    // Google Play Billing v6
     implementation("com.android.billingclient:billing-ktx:6.1.0")
 
-    // Google AdMob (광고 SDK)
+    // Google AdMob & UMP Consent SDK
     implementation("com.google.android.gms:play-services-ads:23.0.0")
+    implementation("com.google.android.ump:user-messaging-platform:2.2.0")
 
     // In-App Review API
     implementation("com.google.android.play:review:2.0.1")

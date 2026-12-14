@@ -36,9 +36,7 @@ class BillingManager(
                     queryActivePurchases()
                 }
             }
-            override fun onBillingServiceDisconnected() {
-                // 다음 액션 시 재연결 시도
-            }
+            override fun onBillingServiceDisconnected() {}
         })
     }
 

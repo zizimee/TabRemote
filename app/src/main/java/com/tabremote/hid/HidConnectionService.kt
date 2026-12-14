@@ -20,6 +20,7 @@ class HidConnectionService : Service() {
         private set
 
     var onConnectionStateListener: ((BluetoothDevice?, String, Boolean) -> Unit)? = null
+    var onHidUnsupportedListener: (() -> Unit)? = null
     var lastStatusText: String = "블루투스 초기화 중..."
         private set
 
@@ -28,12 +29,18 @@ class HidConnectionService : Service() {
         createNotificationChannel()
         startForeground(NOTIFICATION_ID, buildNotification("태블릿 리모컨 대기 중"))
 
-        hidController = BluetoothHidController(this) { device, statusText, isConnected ->
-            lastStatusText = statusText
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.notify(NOTIFICATION_ID, buildNotification(statusText))
-            onConnectionStateListener?.invoke(device, statusText, isConnected)
-        }
+        hidController = BluetoothHidController(
+            context = this,
+            onStatusChanged = { device, statusText, isConnected ->
+                lastStatusText = statusText
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.notify(NOTIFICATION_ID, buildNotification(statusText))
+                onConnectionStateListener?.invoke(device, statusText, isConnected)
+            },
+            onHidUnsupported = {
+                onHidUnsupportedListener?.invoke()
+            }
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

@@ -10,10 +10,11 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
 
-    <!-- 백그라운드 연결 유지 Foreground Service & 알림 권한 -->
+    <!-- 백그라운드 연결 유지 & 배터리 최적화 제외 요청 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- 진동 및 AdMob/Billing 네트워크 -->
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -26,6 +27,8 @@
 
     <application
         android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="TabRemote Pro"
         android:supportsRtl="true"
         android:theme="@style/Theme.TabRemotePro">
@@ -47,7 +50,6 @@
             </intent-filter>
         </activity>
 
-        <!-- 백그라운드 블루투스 연결 유지 서비스 -->
         <service
             android:name=".HidConnectionService"
             android:exported="false"
