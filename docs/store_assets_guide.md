@@ -1,8 +1,11 @@
-# Google Play Console 출시 및 스토어 등록 가이드 (v2.2.0)
+# Google Play Console 출시 및 스토어 등록 가이드 (v2.3.0)
 
-## 1. 포함된 스토어 그래픽 에셋 (`docs/store_graphics/`)
-- `app_icon_512x512.png`: Google Play Console 등록용 512×512 고해상도 아이콘
-- `feature_graphic_1024x500.png`: Google Play 스토어 상단 그래픽 배너 (1024×500)
+## 1. 포함된 설치 아이콘 & 스토어 그래픽 에셋
+- `docs/store_graphics/app_icon_512x512.png`: Google Play Console 등록용 512×512 고해상도 아이콘
+- `docs/store_graphics/feature_graphic_1024x500.png`: Google Play 스토어 상단 그래픽 배너 (1024×500)
+- `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` & `ic_launcher_round.xml`: Android 8.0+ 적응형 설치 아이콘
+- `app/src/main/res/drawable/ic_launcher_foreground_img.png`: 432×432 고해상도 아이콘 전경 레이어
+- `app/src/main/res/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png`: 전체 해상도 밀도별 설치 아이콘
 
 ## 2. 앱 기본 정보 (국문 / 영문)
 - **국문 앱 이름 (30자 이내):** `TabRemote Pro: 태블릿 원격 리모컨`
